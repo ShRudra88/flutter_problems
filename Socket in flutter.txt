@@ -1,0 +1,316 @@
+Socket io implementation in flutter using bloc
+
+Introduction
+This documentation explains how we implemented real-time chat functionality using Socket.IO in Flutter. Think of Socket.IO as a way for your app to have a continuous, two-way conversation with the server, just like a phone call where both sides can talk and listen at the same time.
+
+What is Socket.IO?
+Socket.IO is a library that enables real-time, bidirectional communication between a client (your Flutter app) and a server. Unlike traditional HTTP requests where you ask for something and wait for a response, Socket.IO keeps a connection open so the server can send data to your app instantly.
+
+Real-World Analogy
+HTTP Request: Like sending a letter and waiting for a reply
+
+Socket.IO: Like being on a phone call where both parties can speak and listen simultaneously
+
+How Our Chat System Works
+
+Overview Architecture
+
+┌─────────────────┐         ┌──────────────────┐         ┌─────────────────┐
+│   Flutter App   │ ◄─────► │   Socket.IO     │ ◄─────► │   AI Server     │
+│   (Client)      │         │   (WebSocket)   │         │                 │
+└─────────────────┘         └──────────────────┘         └─────────────────┘
+         │                          │                            │
+         │                          │                            │
+         ▼                          ▼                            ▼
+  - Send messages           - Real-time                        - AI responses
+  - Receive chunks          - Two-way                        - Streaming
+  - Typing effect           - Persistent                     - Session
+
+Key Components
+SocketService: Manages the connection
+
+ChatBloc: Handles state management
+
+ChatRemoteDataSource: Handles HTTP API calls
+
+ChatRepository: Bridge between data sources and business logic
+
+Step-by-Step Implementation
+1. Setting Up Socket Service
+The SocketService is responsible for establishing and managing the connection.
+
+class SocketService {
+  static final SocketService _instance = SocketService._internal();
+  factory SocketService() => _instance;  // Singleton pattern
+  SocketService._internal();
+  
+  IO.Socket? _socket;
+  bool _isConnected = false;
+  
+  // Connect to the server
+  void connect() {
+    // Get the base URL from environment config
+    final String baseUrl = EnvConfig.aiBaseUrl;
+    
+    // Create the socket connection
+    _socket = IO.io(
+      baseUrl,
+      IO.OptionBuilder()
+          .setTransports(['websocket'])  // Use WebSocket protocol
+          .setPath('/ai/chat')           // Server endpoint
+          .disableAutoConnect()
+          .build(),
+    );
+    
+    // Actually connect
+    _socket!.connect();
+    
+    // Listen for connection events
+    _socket!.onConnect((_) {
+      _isConnected = true;
+      print('Connected successfully!');
+    });
+  }
+  
+  // Send a message to the server
+  void emit(String event, Map<String, dynamic> data) {
+    _socket?.emit(event, data);
+  }
+  
+  // Listen for messages from the server
+  void on(String event, Function(dynamic) callback) {
+    _socket?.on(event, callback);
+  }
+}
+
+2. Understanding Server Events
+The server sends different types of events that our app listens to:
+
+Event: chat_connected
+Fired when the socket successfully connects to the server.
+
+socket.on('chat_connected', (data) {
+  // data contains: { "data": { "sid": "session-id-123" } }
+  final sessionId = data['data']['sid'];
+  print('Connected! Session ID: $sessionId');
+});
+Event: chat_chunk
+During streaming, the server sends the AI's response in small pieces (chunks).
+
+socket.on('chat_chunk', (data) {
+  // data contains: { "data": { "content": "Based on ", "done": false } }
+  final chunk = data['data']['content'];
+  final isDone = data['data']['done'];
+  
+  // Append chunk to the current message
+  currentMessage += chunk;
+  
+  if (isDone) {
+    print('Message complete!');
+  }
+});
+
+Event: chat_response
+The full AI response (when not using streaming).
+
+socket.on('chat_response', (data) {
+  // data contains: { "data": { "AI": "Your complete response..." } }
+  final response = data['data']['AI'];
+  displayMessage(response);
+});
+
+Event: chat_error
+When something goes wrong.
+socket.on('chat_error', (data) {
+  // data contains: { "message": "Error description", "statusCode": 400 }
+  final error = data['message'];
+  showError(error);
+});
+
+3. Sending Messages to Server
+When the user sends a message, we emit an event to the server:
+
+// Send a streaming message
+void sendMessage(String text) {
+  socket.emit('chat_message', {
+    'message': text,
+    'stream': true,  // true for streaming, false for full response
+  });
+}
+
+// Send a non-streaming message
+void sendMessageFull(String text) {
+  socket.emit('chat_message', {
+    'message': text,
+    'stream': false,
+  });
+}
+
+4. Managing Chat Sessions
+Each chat conversation needs a unique session ID:
+// Create a session via HTTP first
+Future<String> createSession() async {
+  final response = await dioClient.post('/ai/chat/session');
+  return response.data['data']['session_id'];
+}
+
+// Then connect via socket
+void connectWithSession() async {
+  final sessionId = await createSession();
+  _currentSessionId = sessionId;
+  socket.connect();
+}
+
+5. BLoC Integration
+The ChatBloc coordinates everything:
+class ChatBloc extends Bloc<ChatEvent, ChatState> {
+  final SocketService _socketService;
+  
+  void _onSendMessage(ChatSendMessage event, Emitter<ChatState> emit) {
+    // Add user message to UI
+    final userMessage = ChatMessage(
+      text: event.message,
+      sender: ChatSender.user,
+    );
+    
+    // Add placeholder for AI message
+    final aiMessage = ChatMessage(
+      text: '',
+      sender: ChatSender.assistant,
+      isStreaming: true,
+    );
+    
+    // Update state
+    emit(state.copyWith(
+      messages: [...state.messages, userMessage, aiMessage],
+    ));
+    
+    // Send to server
+    _socketService.emit('chat_message', {
+      'message': event.message,
+      'stream': true,
+    });
+  }
+  
+  void _onMessageReceived(ChatMessageReceived event) {
+    // Update the last assistant message with new chunk
+    final messages = state.messages;
+    final lastIndex = messages.length - 1;
+    final lastMessage = messages[lastIndex];
+    
+    final updatedMessage = lastMessage.copyWith(
+      text: lastMessage.text + event.message,
+      isStreaming: !event.isDone,
+    );
+    
+    messages[lastIndex] = updatedMessage;
+    
+    emit(state.copyWith(
+      messages: messages,
+      isStreaming: !event.isDone,
+    ));
+  }
+}
+
+6. Streaming Effect in UI
+To create the typing effect, we accumulate chunks:
+
+class ChatMessageBubble extends StatelessWidget {
+  final String message;
+  final bool isStreaming;
+  
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(message),
+        if (isStreaming) 
+          TypingIndicator(),  // Show typing dots
+      ],
+    );
+  }
+}
+
+class TypingIndicator extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Dot(animationDelay: Duration(milliseconds: 0)),
+        Dot(animationDelay: Duration(milliseconds: 200)),
+        Dot(animationDelay: Duration(milliseconds: 400)),
+      ],
+    );
+  }
+}
+
+7. Handling Disconnections
+
+class SocketService {
+  void disconnect() {
+    _socket?.disconnect();
+    _socket?.dispose();
+    _socket = null;
+    _isConnected = false;
+  }
+  
+  // Listen for disconnection events
+  _socket!.onDisconnect((_) {
+    _isConnected = false;
+    // Show reconnection UI
+    showReconnectButton();
+  });
+}
+
+
+Complete Chat Flow
+Here's what happens when a user sends a message:
+1. User types "Hello" and presses Send
+   ↓
+2. Flutter app adds message to UI (user bubble)
+   ↓
+3. Adds placeholder for AI message (empty bubble + typing indicator)
+   ↓
+4. Socket emits 'chat_message' with {message: "Hello", stream: true}
+   ↓
+5. Server processes request and sends chunks via 'chat_chunk' events
+   ↓
+6. Each chunk is appended to the AI message bubble
+   ↓
+7. When done, 'chat_chunk' with {done: true} is received
+   ↓
+8. Typing indicator disappears
+   ↓
+9. Message is complete
+
+Common Issues and Solutions
+Issue 1: Connection Refused
+Solution: Check the URL and ensure the server is running
+
+Issue 2: Messages Not Received
+Solution: Verify event names match exactly with server expectations
+
+Issue 3: Memory Leaks
+Solution: Always cancel subscriptions and disconnect in dispose()
+
+Issue 4: Session Expired
+Solution: Handle session expiration and recreate session
+
+Summary
+Socket.IO provides real-time communication between your Flutter app and server. Our implementation:
+
+Connects to the server using WebSocket
+
+Authenticates via session ID
+
+Sends user messages to the server
+
+Receives AI responses in chunks
+
+Updates UI in real-time with typing effect
+
+Handles errors gracefully
+
+Cleans up properly on dispose
+
+This creates a seamless chat experience similar to popular messaging apps, making the AI interaction feel natural and responsive.

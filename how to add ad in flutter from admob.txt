@@ -1,0 +1,231 @@
+To add ads in a Flutter app using Google AdMob
+, follow these beginner-friendly steps.
+
+Step 1: Create AdMob Account
+
+Go to:
+Google AdMob Official Site
+
+Then:
+
+Sign in with your Google account
+Create an AdMob account
+Add your app
+If app is already on Play Store → choose published
+Otherwise → choose unpublished
+
+After adding the app, AdMob gives:
+
+App ID
+Ad Unit IDs
+
+Example:
+
+App ID → ca-app-pub-xxxxxxxx~yyyyyyyy
+Banner Ad Unit → ca-app-pub-xxxxxxxx/yyyyyyyy
+
+
+
+Step 2: Add Google Mobile Ads Package
+
+In your Flutter project pubspec.yaml:
+
+dependencies:
+  google_mobile_ads: ^5.1.0
+
+Then run:
+
+flutter pub get
+
+Package:
+
+google_mobile_ads Package
+
+
+
+Step 3: Add AdMob App ID
+Android
+
+Open:
+
+android/app/src/main/AndroidManifest.xml
+
+Inside <application> add:
+
+<meta-data
+    android:name="com.google.android.gms.ads.APPLICATION_ID"
+    android:value="ca-app-pub-xxxxxxxx~yyyyyyyy"/>
+iOS
+
+Open:
+
+ios/Runner/Info.plist
+
+Add:
+
+<key>GADApplicationIdentifier</key>
+<string>ca-app-pub-xxxxxxxx~yyyyyyyy</string>
+
+
+
+
+Step 4: Initialize Mobile Ads
+
+In main.dart:
+
+import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await MobileAds.instance.initialize();
+
+  runApp(const MyApp());
+}
+
+
+
+Step 5: Add Banner Ad
+Create Banner Ad
+BannerAd bannerAd = BannerAd(
+  size: AdSize.banner,
+  adUnitId: 'ca-app-pub-xxxxxxxx/yyyyyyyy',
+  listener: BannerAdListener(),
+  request: const AdRequest(),
+);
+
+bannerAd.load();
+Show Banner Ad
+SizedBox(
+  height: 50,
+  child: AdWidget(ad: bannerAd),
+)
+Full Working Example
+import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await MobileAds.instance.initialize();
+
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(
+      home: HomePage(),
+    );
+  }
+}
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  late BannerAd bannerAd;
+  bool isLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    bannerAd = BannerAd(
+      size: AdSize.banner,
+      adUnitId: BannerAd.testAdUnitId,
+      listener: BannerAdListener(
+        onAdLoaded: (ad) {
+          setState(() {
+            isLoaded = true;
+          });
+        },
+        onAdFailedToLoad: (ad, error) {
+          ad.dispose();
+          print(error);
+        },
+      ),
+      request: const AdRequest(),
+    );
+
+    bannerAd.load();
+  }
+
+  @override
+  void dispose() {
+    bannerAd.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('AdMob Demo')),
+
+      body: Column(
+        children: [
+          const Expanded(
+            child: Center(
+              child: Text("Your App Content"),
+            ),
+          ),
+
+          if (isLoaded)
+            SizedBox(
+              height: bannerAd.size.height.toDouble(),
+              width: bannerAd.size.width.toDouble(),
+              child: AdWidget(ad: bannerAd),
+            ),
+        ],
+      ),
+    );
+  }
+}
+Important: Use Test Ads First
+
+Never use real ads during development.
+
+Use:
+
+BannerAd.testAdUnitId
+
+Google can suspend your account if you click your own real ads.
+
+Official test ad guide:
+
+AdMob Test Ads Guide
+
+Types of Ads You Can Add
+Ad Type	Use
+Banner Ads	Bottom/top ads
+Interstitial Ads	Full-screen between pages
+Rewarded Ads	User watches ad for reward
+Native Ads	Custom designed ads
+App Open Ads	Shows when app opens
+Best Places to Show Ads
+Good Practice
+Banner at bottom
+Interstitial after task completion
+Rewarded for premium features
+Bad Practice
+Too many ads
+Ads blocking buttons
+Showing interstitial every click
+For Play Store Release
+
+Before publishing:
+
+Replace test IDs with real Ad Unit IDs
+Add privacy policy
+Complete AdMob app setup
+Link app with Play Store
+
+
+for more watch this video https://www.youtube.com/watch?v=8btAL8YVujY

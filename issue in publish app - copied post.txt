@@ -1,0 +1,21 @@
+৩ বার rejected, App suspened  দ্বিতীয় চেষ্টায় playstore এ live  হলো।
+
+একজন business owner নিজে নিজে তার Android app Google Play তে publish করার চেষ্টা করেছিলেন। প্রথমবার rejected। দ্বিতীয়বার আবার try করলেন, আবার rejected। তৃতীয়বারও same result। এরপর app টা suspend হয়ে গেল।
+এই অবস্থায় তিনি আমাদের কাছে আসলেন।
+
+কী ভুল হয়েছিল
+তিনি Google এর policy requirements পুরোপুরি না বুঝেই submit করেছিলেন। Store listing এ সমস্যা ছিল, Data Safety form ঠিকমতো fill করা হয়নি, আর app configuration এও কিছু issue ছিল। প্রতিবার resubmit করেছেন কিন্তু আসল সমস্যা fix না করেই। একই ভুল বারবার হওয়ায় app টা suspend হয়ে গেল।
+
+আমরা কী করলাম
+পুরো situation দেখে সিদ্ধান্ত নিলাম fresh start নেওয়াই সবচেয়ে ভালো। নতুন package, নতুন app, store listing সঠিকভাবে তৈরি করা, Data Safety form accurately fill করা, সব কিছু submit এর আগে properly review করা।
+
+ফলাফল
+EPZ Bangladesh এখন Play Store এ live।
+
+আপনার জন্য যা জানা দরকার
+আপনার app যদি একবারও reject হয়, সাথে সাথে resubmit করবেন না। Google এর rejection email এ specific policy section উল্লেখ থাকে। সেটা ভালো করে পড়ুন। আসল সমস্যাটা fix করুন, তারপর submit করুন।
+
+বারবার reject হলে বা app suspend হলে বেশিরভাগ ক্ষেত্রেই সমাধান আছে। কিন্তু approach টা সঠিক হতে হবে।
+আপনি যদি এই situation এ থাকেন অথবা কোথায় ভুল হচ্ছে বুঝতে পারছেন না, comment করুন বা DM করুন। দেখি কী করা যায়।
+
+--copied post

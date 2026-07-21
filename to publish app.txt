@@ -1,0 +1,13 @@
+Need for play store upload
+
+ 1. Short Description (80 characters)
+2. Full Description
+3. App Category 
+4. Contact Email
+5. Website (optional)
+6. Privacy Policy URL(must be published in public url)
+7. App logo
+8. Feature image
+9. Google play console access
+10. Data safety info and ad declaration
+11. Screenshot for publishing( minimum 2)

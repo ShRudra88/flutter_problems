@@ -1,0 +1,57 @@
+Add timezone package
+dependencies:
+  timezone: ^0.10.0
+2. Initialize timezone
+import 'package:timezone/data/latest.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
+
+Future<void> main() async {
+  tz.initializeTimeZones();
+  runApp(const MyApp());
+}
+3. Create a helper
+import 'package:timezone/timezone.dart' as tz;
+
+class TimeHelper {
+  static final usLocation = tz.getLocation('America/New_York');
+
+  static DateTime toUsTime(DateTime dateTime) {
+    return tz.TZDateTime.from(dateTime, usLocation);
+  }
+
+  static DateTime now() {
+    return tz.TZDateTime.now(usLocation);
+  }
+}
+Usage
+
+Current US time:
+
+final usNow = TimeHelper.now();
+print(usNow);
+
+Convert API time:
+
+final apiTime = DateTime.parse(response['created_at']);
+final usTime = TimeHelper.toUsTime(apiTime);
+Format
+import 'package:intl/intl.dart';
+
+final formatted =
+    DateFormat('MM/dd/yyyy hh:mm a').format(usTime);
+
+print(formatted); // 06/16/2026 10:30 PM
+Better approach for production apps
+
+Store all times in UTC in backend/database:
+
+DateTime.now().toUtc();
+
+Then display them in US timezone:
+
+final usTime = tz.TZDateTime.from(
+  utcTime,
+  tz.getLocation('America/New_York'),
+);
+
+This prevents timezone bugs and is the standard approach used by companies like Google, Meta, and Amazon.
