@@ -8,3 +8,28 @@ Automation everywhere: build flavors with obfuscation, auto-share APKs to Telegr
  
 
 documentation : https://pub.dev/packages/ssl_cli
+
+
+Quick Start 
+Create a Flutter project (if you haven't already).
+
+flutter create <project_name>
+Activate ssl_cli globally.
+
+dart pub global activate ssl_cli
+Add the Dart pub cache to your PATH (first-time setup only):
+
+Windows: update System Environment Variables.
+macOS: add export PATH="$PATH":"$HOME/.pub-cache/bin" to ~/.zshrc.
+Linux: add the same export to ~/.bashrc.
+Navigate to your Flutter project root and run:
+
+ssl_cli create <project_name>
+Pick pattern 4 for the Clean Architecture template when prompted.
+Choose your state management flavor (Riverpod or Bloc) when asked.
+Bootstrap modules anytime.
+
+ssl_cli module <module_name>
+Select the Clean Architecture module pattern, then choose Riverpod or Bloc for that module.
+
+✅ Always run commands from the Flutter project root so assets, localization, and configuration files generate in the right place.

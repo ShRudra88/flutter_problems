@@ -1,0 +1,350 @@
+# Google Maps in Flutter
+
+This guide shows how to add Google Maps, markers, and current location to a Flutter app.
+
+---
+
+## 1. Install Packages
+
+Run:
+
+```bash
+flutter pub add google_maps_flutter
+flutter pub add geolocator
+```
+
+Import them:
+
+```dart
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:geolocator/geolocator.dart';
+```
+
+---
+
+## 2. Create Google Maps API Key
+
+Go to:
+
+https://console.cloud.google.com/
+
+Create a project and enable:
+
+- Maps SDK for Android
+- Maps SDK for iOS
+- Places API — if you need place search
+- Geocoding API — if you need address/coordinates conversion
+
+Then create an API key.
+
+For production, restrict the API key.
+
+---
+
+## 3. Android Setup
+
+Open:
+
+```text
+android/app/src/main/AndroidManifest.xml
+```
+
+Add these permissions above `<application>`:
+
+```xml
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+```
+
+Inside `<application>` add:
+
+```xml
+<meta-data
+    android:name="com.google.android.geo.API_KEY"
+    android:value="YOUR_API_KEY"/>
+```
+
+Replace `YOUR_API_KEY` with your actual key.
+
+---
+
+## 4. Basic Map
+
+Create:
+
+```text
+lib/map_screen.dart
+```
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
+class MapScreen extends StatefulWidget {
+  const MapScreen({super.key});
+
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  GoogleMapController? mapController;
+
+  static const LatLng initialLocation = LatLng(
+    24.3745,
+    88.6042,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Google Map'),
+      ),
+      body: GoogleMap(
+        initialCameraPosition: const CameraPosition(
+          target: initialLocation,
+          zoom: 14,
+        ),
+        onMapCreated: (controller) {
+          mapController = controller;
+        },
+      ),
+    );
+  }
+}
+```
+
+---
+
+## 5. Add a Marker
+
+```dart
+final Set<Marker> markers = {
+  const Marker(
+    markerId: MarkerId('office'),
+    position: LatLng(24.3745, 88.6042),
+    infoWindow: InfoWindow(
+      title: 'Office',
+    ),
+  ),
+};
+```
+
+Then:
+
+```dart
+GoogleMap(
+  initialCameraPosition: const CameraPosition(
+    target: LatLng(24.3745, 88.6042),
+    zoom: 14,
+  ),
+  markers: markers,
+)
+```
+
+---
+
+## 6. Select Location by Tapping
+
+```dart
+LatLng? selectedLocation;
+
+void selectLocation(LatLng location) {
+  setState(() {
+    selectedLocation = location;
+  });
+}
+```
+
+Use:
+
+```dart
+GoogleMap(
+  initialCameraPosition: const CameraPosition(
+    target: LatLng(24.3745, 88.6042),
+    zoom: 14,
+  ),
+  onTap: selectLocation,
+  markers: selectedLocation == null
+      ? {}
+      : {
+          Marker(
+            markerId: const MarkerId('selected'),
+            position: selectedLocation!,
+          ),
+        },
+)
+```
+
+Now the user can tap the map and select a location.
+
+---
+
+## 7. Get Current Location
+
+```dart
+Future<Position> getCurrentLocation() async {
+  bool serviceEnabled =
+      await Geolocator.isLocationServiceEnabled();
+
+  if (!serviceEnabled) {
+    throw Exception('Location service is disabled');
+  }
+
+  LocationPermission permission =
+      await Geolocator.checkPermission();
+
+  if (permission == LocationPermission.denied) {
+    permission = await Geolocator.requestPermission();
+  }
+
+  if (permission == LocationPermission.denied) {
+    throw Exception('Location permission denied');
+  }
+
+  if (permission == LocationPermission.deniedForever) {
+    throw Exception('Location permission permanently denied');
+  }
+
+  return Geolocator.getCurrentPosition();
+}
+```
+
+Use it:
+
+```dart
+final position = await getCurrentLocation();
+
+final location = LatLng(
+  position.latitude,
+  position.longitude,
+);
+```
+
+---
+
+## 8. Move Camera to Current Location
+
+```dart
+Future<void> goToCurrentLocation() async {
+  final position = await getCurrentLocation();
+
+  final location = LatLng(
+    position.latitude,
+    position.longitude,
+  );
+
+  await mapController?.animateCamera(
+    CameraUpdate.newLatLngZoom(
+      location,
+      17,
+    ),
+  );
+}
+```
+
+Call:
+
+```dart
+goToCurrentLocation();
+```
+
+---
+
+## 9. Show User Location
+
+After location permission is granted:
+
+```dart
+GoogleMap(
+  initialCameraPosition: const CameraPosition(
+    target: LatLng(24.3745, 88.6042),
+    zoom: 14,
+  ),
+  myLocationEnabled: true,
+  myLocationButtonEnabled: true,
+)
+```
+
+---
+
+## 10. Important Google Maps Features
+
+| Feature | Use |
+|---|---|
+| `GoogleMap` | Display map |
+| `LatLng` | Store latitude/longitude |
+| `Marker` | Show a location |
+| `GoogleMapController` | Control map |
+| `Geolocator` | Get device location |
+| Places API | Search places |
+| Geocoding API | Address ↔ coordinates |
+| `Polyline` | Draw routes |
+
+---
+
+## 11. Typical Real App Flow
+
+For example, a doctor/delivery app:
+
+```text
+Get Current Location
+        ↓
+Latitude + Longitude
+        ↓
+Send to Backend
+        ↓
+Get Nearby Locations
+        ↓
+Show Markers
+        ↓
+User Taps Marker
+        ↓
+Show Details
+        ↓
+Show Route if Needed
+```
+
+---
+
+## 12. Production Tips
+
+- Restrict your Google Maps API key.
+- Don't call your backend every time the map moves.
+- Use debounce when searching or loading nearby locations.
+- Use marker clustering when there are many markers.
+- Keep location logic outside the UI in larger apps.
+- With BLoC/Clean Architecture, keep location/API logic in separate layers.
+
+---
+
+## 13. Learning Order
+
+Learn these one by one:
+
+```text
+1. Display Map
+2. API Key
+3. Marker
+4. Map Tap
+5. Camera Movement
+6. Current Location
+7. Places Search
+8. Geocoding
+9. Routes + Polyline
+10. Backend Integration
+11. Live Location Tracking
+12. BLoC/Clean Architecture
+```
+
+For most Flutter applications, the first things you need to understand well are:
+
+```text
+GoogleMap
+LatLng
+Marker
+GoogleMapController
+Geolocator
+Location Permission
+```

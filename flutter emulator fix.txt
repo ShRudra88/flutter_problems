@@ -1,0 +1,25 @@
+flutter emulator fix 
+Recommended Fixes (Manual Action Required):
+Since I cannot download large system images or modify BIOS settings, please follow these steps:
+1. Reinstall/Update the Emulator Component
+•
+Open Android Studio -> Settings -> Languages & Frameworks -> Android SDK.
+•
+Go to the SDK Tools tab.
+•
+Uncheck Android Emulator, click Apply (to uninstall it), then check it again and click Apply (to reinstall it). This will restore the missing opengl32sw.dll.
+2. Create a Lighter Emulator (Highly Recommended)
+The current API 37 image is too heavy for your available RAM.
+•
+Open Device Manager in Android Studio.
+•
+Delete the Pixel_6a (API 37).
+•
+Create a New Virtual Device.
+•
+Select an older, more stable version like Android 13 (API 33) or Android 11 (API 30).
+•
+During setup, click Show Advanced Settings and set the RAM to 2048 MB instead of the default.
+3. Enable Virtualization
+If you haven't already, ensure VT-x (Intel) or AMD-V is enabled in your computer's BIOS/UEFI settings. Without this, the emulator will always be "offline" or extremely slow.
+Once you have created an API 33 or API 34 emulator, run flutter devices again, and it should show up as a connected device.

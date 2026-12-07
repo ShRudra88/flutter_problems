@@ -218,9 +218,11 @@ Bad Practice
 Too many ads
 Ads blocking buttons
 Showing interstitial every click
+
+
 For Play Store Release
 
-Before publishing:
+**Before publishing:
 
 Replace test IDs with real Ad Unit IDs
 Add privacy policy
